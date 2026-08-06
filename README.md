@@ -270,3 +270,4 @@ Schwellen sind relativ, nicht absolut: Eine Frage gilt als unbeantwortet, wenn i
 **Grenzen:** maximal 30 Abschnitte pro Durchlauf. Wettbewerbertexte müssen eingefügt werden, weil der Browser fremde Seiten nicht laden darf. Bei sehr kurzen Texten oder wenigen Fragen sind die relativen Schwellen instabil.
 
 
+
