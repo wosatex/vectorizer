@@ -1,4 +1,4 @@
-g<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -373,12 +373,12 @@ g<!DOCTYPE html>
   /* =======================================================================
      KONFIGURATION
      ======================================================================= */
-  var FASSUNG = "2026-08-06-gemini";   // muss mit VERSION in sw.js übereinstimmen
+  var FASSUNG = "2026-08-07-gemini";   // muss mit VERSION in sw.js übereinstimmen
 
   // Gemini Modelle: Aktuelle Preise USD je 1M Tokens (Eingabe / Ausgabe)
   var MODELLE = {
-    schnell: { id: "gemini-2.0-flash", ein: 0.10, aus: 0.40 },
-    stark: { id: "gemini-3.5-pro", ein: 1.25, aus: 5.00 }
+    schnell: { id: "gemini-2.5-flash", ein: 0.30, aus: 2.50 },
+    stark: { id: "gemini-3.5-flash", ein: 1.50, aus: 9.00 }
   };
   var SCHNELL_OK = true;          // fällt auf das große Modell zurück, falls nicht verfügbar
   var MAX_TOKENS = 1000;
