@@ -374,7 +374,7 @@
   /* =======================================================================
      KONFIGURATION
      ======================================================================= */
-  var FASSUNG = "2026-08-07-gemini-b";   // muss mit VERSION in sw.js übereinstimmen
+  var FASSUNG = "2026-08-07-gemini-c";   // muss mit VERSION in sw.js übereinstimmen
 
   // Gemini Modelle: Aktuelle Preise USD je 1M Tokens (Eingabe / Ausgabe)
   var MODELLE = {
@@ -479,7 +479,13 @@
       ],
       generationConfig: {
         maxOutputTokens: MAX_TOKENS,
-        thinkingConfig: { thinkingBudget: 0 }
+        // Die 3er-Reihe kennt nur thinkingLevel, die 2.5er nur thinkingBudget.
+        // Beides gleichzeitig ergibt ebenfalls einen 400er. Ganz abschalten
+        // lässt sich das Denken bei Gemini 3 Flash nicht mehr — "low" ist das
+        // Minimum und für diese schematischen Aufgaben ausreichend.
+        thinkingConfig: /gemini-3/.test(mod.id)
+          ? { thinkingLevel: "low" }
+          : { thinkingBudget: 0 }
       }
     };
 
@@ -509,7 +515,7 @@
     }
 
     if (!res.ok) {
-      if (mod === MODELLE.schnell && (res.status === 400 || res.status === 404)) {
+      if (mod === MODELLE.schnell && res.status === 404) {
         SCHNELL_OK = false;
         return ask(prompt, useSearch, "stark");
       }
@@ -2019,7 +2025,7 @@
       render(RESULT);
     } catch (err) {
       var m = err.message || "Unbekannter Fehler.";
-      var wiederholbar = !/Schlüssel|abgelehnt|Verbindung/.test(m);
+      var wiederholbar = !/Schlüssel|abgelehnt|Verbindung|invalid argument|ungültig|INVALID/i.test(m);
       say(m + (wiederholbar ? " Bitte erneut versuchen." : ""), true);
     } finally {
       btn.disabled = false; btn.textContent = "Text prüfen";
