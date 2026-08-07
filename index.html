@@ -252,6 +252,7 @@
       <textarea id="own" class="in" placeholder="Volltext einfügen."></textarea>
       <p class="hint" id="meta">0 Zeichen</p>
       <p class="hint"><button class="linky" type="button" id="demo">Beispiel laden — zum Ausprobieren ohne eigenen Text</button></p>
+      <p class="hint"><a href="bookmarklet.html" target="_blank" rel="noopener">Seitenleser einrichten</a> — liest den Inhalt einer geöffneten Seite ohne Navigation und Footer heraus.</p>
     </div>
 
     <details class="grp" id="g-gsc">
@@ -373,12 +374,14 @@
   /* =======================================================================
      KONFIGURATION
      ======================================================================= */
-  var FASSUNG = "2026-08-07-gemini";   // muss mit VERSION in sw.js übereinstimmen
+  var FASSUNG = "2026-08-07-gemini-b";   // muss mit VERSION in sw.js übereinstimmen
 
   // Gemini Modelle: Aktuelle Preise USD je 1M Tokens (Eingabe / Ausgabe)
   var MODELLE = {
-    schnell: { id: "gemini-2.5-flash", ein: 0.30, aus: 2.50 },
-    stark: { id: "gemini-3.5-flash", ein: 1.50, aus: 9.00 }
+    // 2.5 wird am 16.10.2026 abgeschaltet; 3.5 Flash-Lite hat denselben Tarif.
+    schnell: { id: "gemini-3.5-flash-lite", ein: 0.30, aus: 2.50 },
+    // 3.6 Flash: gleicher Eingabepreis wie 3.5 Flash, Ausgabe 7,50 statt 9,00.
+    stark: { id: "gemini-3.6-flash", ein: 1.50, aus: 7.50 }
   };
   var SCHNELL_OK = true;          // fällt auf das große Modell zurück, falls nicht verfügbar
   var MAX_TOKENS = 1000;
@@ -1261,7 +1264,7 @@
         '<b>Messgenauigkeit der Gesamtnote: ±' + fx2(unabh) + ' Punkte</b>' +
         '<p>Jeder Abschnitt wurde dreimal bewertet, angezeigt wird der Mittelwert. Über ' + nS +
         ' Abschnitte mittelt sich die Schwankung weitgehend heraus — sofern die Abweichungen unabhängig voneinander sind. Wären sie gleichgerichtet, läge die Unsicherheit bei bis zu ±' + fx2(korr) + '. ' +
-        'Veränderungen im Verlauf sind ab etwa ' + fx2(schwelleV) + ' Punkten belastbar.</p></div>';
+        'Veränderungen im Verlauf sind ab etwa ' + fx2(schwelleV) + ' Punkten belastbar. Ob die Annahme stimmt, klärt ein zweiter Lauf desselben unveränderten Textes: Weichen die Gesamtnoten um weniger als ' + fx2(schwelleV) + ' voneinander ab, passt sie.</p></div>';
       var unein = mitStreu.filter(function (c) { return c.streuung >= 1; })
         .sort(function (a2, b2) { return b2.streuung - a2.streuung; });
       if (unein.length) {
@@ -1276,13 +1279,36 @@
     }
     if (r.vorher) {
       var delta = tot - r.vorher.gesamt;
-      var richtung = Math.abs(delta) < 0.15 ? "unverändert gegenüber" : (delta > 0 ? "besser als" : "schlechter als");
-      h += '<div class="note" style="margin-top:18px"><b>' +
-        (delta > 0 ? "+" : "") + fx(delta) + ' Punkte ' + esc(richtung) + ' dem Lauf vom ' + esc(datumKurz(r.vorher.datum)) + '</b>' +
-        '<p>Damals ' + fx(r.vorher.gesamt) + ' bei ' + r.vorher.abschnitte + ' Abschnitten' +
-        (r.vorher.blind != null ? ' und ' + r.vorher.blind + ' unbeantworteten Anfragen' : '') +
-        '. Vergleichbar ist das nur bei gleicher Zerlegung und gleicher Messart (' + esc(r.vorher.messart) + ').' +
-        '</p></div>';
+      // Schwelle konservativ: das Maximum aus beiden Läufen. Die Spanne aus
+      // nur drei Bewertungen ist selbst verrauscht — ein einzelner sprunghafter
+      // Abschnitt verschiebt sie, deshalb zählt der vorsichtigere Wert.
+      var grenzen = [0.1];
+      if (r.vorher.unsicherheit != null) grenzen.push(r.vorher.unsicherheit);
+      if (typeof schwelleV !== "undefined" && schwelleV != null) grenzen.push(schwelleV);
+      var grenz = Math.max.apply(null, grenzen);
+      var messartJetzt = r.vector && r.vector.echt ? "embeddings" : "wortabgleich";
+      var wiederholung = r.zeichen != null && r.vorher.zeichen === r.zeichen &&
+        r.vorher.abschnitte === r.chunks.length && r.vorher.messart === messartJetzt;
+
+      if (wiederholung) {
+        // Prüflauf desselben Textes: unter der Schwelle zu liegen ist hier
+        // das erhoffte Ergebnis, keine Einschränkung.
+        h += '<div class="note" style="margin-top:18px;border-left-color:' + alpha(Math.abs(delta) < grenz ? 0.35 : 1) + '"><b>Wiederholungslauf desselben Textes: Abweichung ' + fx2(Math.abs(delta)) + ' Punkte</b>' +
+          '<p>Gleiche Zeichenzahl, gleiche Zerlegung, gleiche Messart wie am ' + esc(datumKurz(r.vorher.datum)) + ' — das war ein Prüflauf. ' +
+          (Math.abs(delta) < grenz
+            ? 'Die Abweichung liegt unter der Belastbarkeitsschwelle von ' + fx2(grenz) + ': <b>Die Messung ist reproduzierbar.</b> Veränderungen ab ' + fx2(grenz) + ' Punkten im Verlauf sind echte Veränderungen, kein Rauschen.'
+            : '<b>Die Abweichung liegt über der Schwelle von ' + fx2(grenz) + '.</b> Die Bewertungen driften zwischen Läufen gemeinsam — Verlaufsvergleiche sind erst ab etwa ' + fx2(Math.abs(delta) * 1.5) + ' Punkten belastbar. Nimm für Berichte den Befundtext, nicht die Note.') + '</p></div>';
+      } else {
+        var richtung = Math.abs(delta) < 0.15 ? "unverändert gegenüber" : (delta > 0 ? "besser als" : "schlechter als");
+        h += '<div class="note" style="margin-top:18px"><b>' +
+          (delta > 0 ? "+" : "") + fx(delta) + ' Punkte ' + esc(richtung) + ' dem Lauf vom ' + esc(datumKurz(r.vorher.datum)) + '</b>' +
+          '<p>Damals ' + fx(r.vorher.gesamt) + ' bei ' + r.vorher.abschnitte + ' Abschnitten' +
+          (r.vorher.blind != null ? ' und ' + r.vorher.blind + ' unbeantworteten Anfragen' : '') +
+          '. Vergleichbar ist das nur bei gleicher Zerlegung und gleicher Messart (' + esc(r.vorher.messart) + ').' +
+          (Math.abs(delta) < grenz
+            ? ' <b>Achtung:</b> Der Unterschied liegt unter der Belastbarkeitsschwelle von ' + fx2(grenz) + ' Punkten — das kann Rauschen sein.'
+            : '') + '</p></div>';
+      }
     }
     h += '</section>';
 
@@ -1698,6 +1724,45 @@
     if ($("#own").scrollIntoView) $("#own").scrollIntoView({ block: "center" });
   });
 
+  /* ---------- Übernahme aus dem Bookmarklet ----------
+     Der Text kommt aus einem anderen Fenster. Er wird NICHT automatisch
+     analysiert: Extraktionsfehler sind unsichtbar und würden alles Folgende
+     vergiften. Du siehst erst, was ankommt, und startest dann selbst. */
+  function importAnnehmen(d2, alsRival) {
+    var text = String(d2.text || "").trim();
+    if (text.length < 50) return false;
+    var m = d2.meta || {};
+    if (alsRival) {
+      var frei = $$("#rivals .rival").filter(function (b) { return !b.querySelector(".text").value.trim(); })[0];
+      if (!frei) { $("#add").click(); frei = $$("#rivals .rival").slice(-1)[0]; }
+      frei.querySelector(".name").value = (m.titel || m.url || "Wettbewerber").slice(0, 60);
+      frei.querySelector(".text").value = text;
+      $("#g-riv").open = true;
+    } else {
+      $("#own").value = text;
+      if (!$("#topic").value.trim() && (m.h1 || m.titel)) $("#topic").value = (m.h1 || m.titel).slice(0, 80);
+    }
+    updateMeta(); railChanged();
+    var wo = alsRival ? "als Wettbewerbertext" : "als dein Text";
+    say(text.length.toLocaleString("de-DE") + " Zeichen " + wo + " übernommen" +
+      (m.url ? " von " + esc(String(m.url).slice(0, 80)) : "") +
+      ". Bitte kurz prüfen, ob nur der Inhalt drin steht — dann auf „Text prüfen“.");
+    return true;
+  }
+
+  if (/vimport/.test(location.hash)) {
+    window.addEventListener("message", function (ev) {
+      var d2 = ev.data;
+      if (!d2 || d2.typ !== "vectorizer:seite") return;
+      // Nur vom Fenster, das uns geöffnet hat.
+      if (window.opener && ev.source !== window.opener) return;
+      if (importAnnehmen(d2, /rival/.test(location.hash))) {
+        try { ev.source.postMessage({ typ: "vectorizer:empfangen" }, "*"); } catch (e) { }
+      }
+    });
+    try { if (window.opener) window.opener.postMessage({ typ: "vectorizer:bereit" }, "*"); } catch (e) { }
+  }
+
   draftRestore();
   updateSummaries();
   $("#mode").textContent = "Modus: Google Gemini API · Fassung " + FASSUNG;
@@ -1929,7 +1994,7 @@
       var schluessel = verlaufSchluessel(topic, own);
       var vorher = letzterLauf(schluessel, null);
       var kosten = { aufrufe: KOSTEN.aufrufe, ein: KOSTEN.ein, aus: KOSTEN.aus, geschaetzt: KOSTEN.geschaetzt, summe: kostenSumme(), proModell: KOSTEN.proModell };
-      RESULT = { kosten: kosten, schluessel: schluessel, vorher: vorher, topic: topic, target: target, ovl: ovl, ziel: T(), w: W, tabu: tabuStems(), chunks: chunks, fragen: fragen, vector: vector, stellen: stellen, rivals: rlist, cmp: cmp };
+      RESULT = { kosten: kosten, zeichen: own.length, schluessel: schluessel, vorher: vorher, topic: topic, target: target, ovl: ovl, ziel: T(), w: W, tabu: tabuStems(), chunks: chunks, fragen: fragen, vector: vector, stellen: stellen, rivals: rlist, cmp: cmp };
       if (SPEICHER_OK) {
         var ok2 = RESULT.chunks.filter(function (c) { return !c.error; });
         var mw = function (f) { return ok2.length ? ok2.reduce(function (a, c) { return a + f(c); }, 0) / ok2.length : 0; };
@@ -1941,6 +2006,13 @@
           blind: RESULT.vector ? RESULT.vector.rows.filter(function (x) { return x.blind; }).length : null,
           fragen: RESULT.vector ? RESULT.vector.rows.length : 0,
           kosten: kosten.summe,
+          unsicherheit: (function () {
+            var m = RESULT.chunks.filter(function (c) { return c.streuung != null; });
+            if (!m.length) return null;
+            var sd = m.map(function (c) { return c.streuung / 1.69; });
+            var u = Math.sqrt(sd.reduce(function (a, x) { return a + x * x; }, 0)) / sd.length;
+            return Math.max(0.1, 2 * u);
+          })(),
           messart: RESULT.vector && RESULT.vector.echt ? "embeddings" : "wortabgleich"
         });
       }
