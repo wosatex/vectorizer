@@ -10,9 +10,9 @@ Eine einzige HTML-Datei, kein Build, keine Abhängigkeiten, kein Server.
 
 Standardmäßig vergleicht Vectorizer nur Wörter und Wortstämme. Das erkennt keine Synonyme. Im Feld **Embeddings** lässt sich stattdessen ein echtes Modell einschalten — der Schlüssel wird manuell eingegeben, bleibt im Tab und geht direkt an den Anbieter.
 
-**Google Gemini (`gemini-embedding-001`)** ist die Voreinstellung, aus zwei Gründen. Erstens ist der Browser-Zugriff bestätigt: Ein Preflight gegen `generativelanguage.googleapis.com` mit `content-type` und `x-goog-api-key` liefert die nötigen CORS-Header. (Der verbreitete CORS-Fehler betrifft nur den neuen SDK-Client, der einen zusätzlichen `Api-Revision`-Header setzt — mit einfachem `fetch` tritt er nicht auf.) Zweitens kennt das Modell **Task-Typen**: `RETRIEVAL_QUERY` für Anfragen, `RETRIEVAL_DOCUMENT` für Abschnitte, `SEMANTIC_SIMILARITY` für Dubletten. Das sind genau die drei Messungen, die dieses Tool braucht — die Architektur mit getrennten Vektorräumen fällt darauf ohne Umbau. Für Embeddings nutzt Vectorizer denselben Gemini-Schlüssel wie für die Analyse — ein zweites Feld ist dafür nicht nötig.
+**Google Gemini (`gemini-embedding-001`)** ist die Voreinstellung, aus zwei Gründen. Erstens ist der Browser-Zugriff bestätigt: Ein Preflight gegen `generativelanguage.googleapis.com` mit `content-type` und `x-goog-api-key` liefert die nötigen CORS-Header. (Der verbreitete CORS-Fehler betrifft nur den neuen SDK-Client, der einen zusätzlichen `Api-Revision`-Header setzt — mit einfachem `fetch` tritt er nicht auf.) Zweitens kennt das Modell **Task-Typen**: `RETRIEVAL_QUERY` für Anfragen, `RETRIEVAL_DOCUMENT` für Abschnitte, `SEMANTIC_SIMILARITY` für Dubletten. Das sind genau die drei Messungen, die dieses Tool braucht — die Architektur mit getrennten Vektorräumen fällt darauf ohne Umbau.
 
-**OpenAI (`text-embedding-3-small`)** funktioniert auch, kennt aber keine Task-Typen: Anfrage und Abschnitt laufen durch dasselbe Modell. Dafür ist ein eigener OpenAI-Schlüssel nötig.
+**OpenAI (`text-embedding-3-small`)** funktioniert auch, kennt aber keine Task-Typen: Anfrage und Abschnitt laufen durch dasselbe Modell.
 
 Beide werden auf **768 Dimensionen** gekürzt. Laut Googles MTEB-Tabelle kostet das 0,17 Punkte gegenüber 3072 und spart drei Viertel der Datenmenge im Browser. Bei `gemini-embedding-001` müssen gekürzte Vektoren manuell normalisiert werden — das Tool tut das.
 
@@ -100,7 +100,7 @@ Zwei Angaben genügen: Thema und Text. Alles Optionale — Suchanfragen, Wettbew
 
 **Beispiel laden** füllt Thema, Text und Suchanfragen mit einem Demodatensatz — zum Ausprobieren, bevor eigener Text da ist.
 
-**Eingaben überleben das Neuladen.** Text, Thema, Einstellungen und Suchanfragen werden im Tab gesichert und wiederhergestellt. Die Schlüssel ausdrücklich nicht — die bleiben flüchtig. Mit dem Schließen des Tabs ist der Entwurf weg.
+**Eingaben überleben das Neuladen.** Text, Thema, Einstellungen und Suchanfragen werden im Tab gesichert und wiederhergestellt. Die beiden Schlüssel ausdrücklich nicht — die bleiben flüchtig. Mit dem Schließen des Tabs ist der Entwurf weg.
 
 Während der Prüfung zeigt ein Fortschrittsbalken, wo der Lauf steht. Die Ergebnisse beginnen mit einer Sprungnavigation zu allen Blöcken, der Überblick steht an erster Stelle; am Ende führt „Zu den Eingaben" zurück nach oben. In der Fußzeile steht die Fassung, damit sich nach einem Update in einer Sekunde prüfen lässt, welcher Stand läuft.
 
@@ -137,25 +137,62 @@ Liegen Search-Console-Daten vor, weist der Überblick deshalb zusätzlich die **
 
 ---
 
-## Welchen Schlüssel brauche ich?
+## Welche Schlüssel brauche ich?
 
-Ein einziger Schlüssel reicht: **Google Gemini** (`AIza…`, aus aistudio.google.com). Er trägt sowohl die eigentliche Analyse — Abschnitte bewerten, Fragen ableiten, Zitatstellen finden, Vorschläge formulieren — als auch die Embeddings, solange im Feld **Embeddings** die Voreinstellung „Google Gemini" aktiv bleibt.
+Auf einer eigenen Adresse werden bis zu **zwei verschiedene Schlüssel** von **zwei verschiedenen Anbietern** gebraucht. Sie sind nicht austauschbar.
 
-Optional lässt sich für die Embeddings stattdessen **OpenAI** (`text-embedding-3-small`) wählen — dafür ist ein zweiter, eigener OpenAI-Schlüssel (`sk-…`, aus platform.openai.com) nötig. Der Gemini-Schlüssel bleibt davon unberührt und trägt in dem Fall nur noch die Analyse.
+| Feld | Anbieter | Wofür | Pflicht? |
+|---|---|---|---|
+| **Anthropic-Schlüssel** | console.anthropic.com, beginnt mit `sk-ant-` | Die eigentliche Analyse: Abschnitte bewerten, Fragen ableiten, Zitatstellen finden, Vorschläge formulieren | **ja** |
+| **Embeddings** | aistudio.google.com (`AIza…`) oder platform.openai.com (`sk-…`) | Nur die Ähnlichkeitsmessung. Ohne diesen Schlüssel vergleicht das Tool Wörter statt Bedeutung | nein |
 
-Das Schlüsselfeld ist von Anfang an sichtbar, sobald die Seite geladen ist.
+Der Anthropic-Schlüssel trägt die Arbeit — ohne ihn läuft gar nichts. Der Embedding-Schlüssel macht die Messung besser; lässt du ihn weg, läuft alles durch, nur eben mit Wortabgleich.
 
-**Der Schlüssel bleibt nur im geöffneten Tab.** Er wird nicht gespeichert, nicht in den Verlauf geschrieben und nicht an Dritte weitergegeben — er geht direkt an Google (bzw. an OpenAI, falls dort embeddet wird). Nach dem Neuladen ist er weg und muss erneut eingegeben werden. Das ist bewusst so: Was in `localStorage` liegt, liest jedes eingeschleuste Skript mit.
+Das Feld für den Anthropic-Schlüssel erscheint automatisch, sobald die App auf einer eigenen Adresse läuft. Im Claude-Artifact bleibt es ausgeblendet, weil dort kein Schlüssel nötig ist.
+
+**Beide Schlüssel bleiben nur im geöffneten Tab.** Sie werden nicht gespeichert, nicht in den Verlauf geschrieben und nicht an Dritte weitergegeben — jeder geht direkt an seinen Anbieter. Nach dem Neuladen sind sie weg und müssen erneut eingegeben werden. Das ist bewusst so: Was in `localStorage` liegt, liest jedes eingeschleuste Skript mit.
 
 ### Was ein Durchlauf kostet
 
-Die Abschnittsbewertung läuft mit dem schnellen Modell (`gemini-2.0-flash`), formuliert wird mit dem starken Modell (`gemini-2.5-pro`). Ist das schnelle Modell nicht verfügbar, schaltet das Tool nach dem ersten Fehlschlag automatisch auf das starke um.
+Gemessen an einer echten Seite mit 11 Abschnitten und 16 Anfragen, nach den Verbrauchsangaben der API:
 
-Weitere Kostenbremsen bleiben aktiv: Zitatstellen werden nach Abschnitt gebündelt und auf die zehn aussagekräftigsten Anfragen begrenzt — echte Suchanfragen mit Potenzial und unbeantwortete Fragen zuerst. Die Testfragen werden aus den bereits vorliegenden Kernaussagen abgeleitet statt aus dem vollen Text. Die Doc2Query-Felder (`terme`, `fragen`) entfallen automatisch, sobald echte Embeddings laufen, weil sie dann keine Lücke mehr schließen, die sonst offen bliebe.
+| | Aufrufe | Kosten |
+|---|---|---|
+| ursprünglich, alles mit Sonnet | 25 | $0,107 |
+| jetzt | 17 | **$0,045** |
+
+Für eine große Landingpage mit 30 Abschnitten skaliert das etwa auf das Zweieinhalbfache, also rund 11 Cent statt vorher 25. Die Embeddings kosten zusätzlich Bruchteile eines Cents.
+
+Vier Maßnahmen bringen die Ersparnis:
+
+- **Zwei Modelle statt einem.** Die Abschnittsbewertung folgt einem festen Schema und läuft mit Haiku 4.5 zu einem Drittel des Preises. Formuliert wird weiter mit Sonnet 4.6. Ist Haiku nicht verfügbar, schaltet das Tool nach dem ersten Fehlschlag stillschweigend zurück.
+- **Zitatstellen nach Abschnitt gebündelt** und auf die zehn aussagekräftigsten Anfragen begrenzt — echte Suchanfragen mit Potenzial und unbeantwortete Fragen zuerst.
+- **Fragen aus den Kernaussagen** statt aus 7.000 Zeichen Volltext. Die Zusammenfassungen liegen zu dem Zeitpunkt bereits vor.
+- **Doc2Query-Felder nur ohne Embeddings.** Mit echtem Embedding-Modell entfallen die Felder `terme` und `fragen` sowie der ganze Aufruf zur Begriffserweiterung — sie schließen eine Lücke, die dann nicht existiert. Ausgabe kostet das Fünffache von Eingabe, deshalb wiegt das schwerer, als die Tokenzahl vermuten lässt.
 
 Nach jedem Durchlauf zeigt das Tool den tatsächlichen Verbrauch: Aufrufe, Tokens, Kosten in Dollar und Euro, aufgeschlüsselt nach Modell. Der Verlauf hält die Kosten je Lauf fest.
 
-Setz in Google AI Studio bzw. im verknüpften Google-Cloud-Projekt ein Ausgabenlimit — ebenso bei OpenAI, falls dort embeddet wird.
+Nicht nutzbar: **Prompt-Caching** braucht einen zwischenspeicherbaren Präfix von mindestens 1.024 Tokens, der Anweisungsblock hat nur rund 350. Die **Batch-API** mit 50 % Rabatt arbeitet asynchron und passt nicht zu einem interaktiven Werkzeug.
+
+Setz in beiden Konten ein Monatslimit.
+
+---
+
+## Seitenleser (Bookmarklet)
+
+Texte von Hand zu kopieren ist der lästigste Teil des Ablaufs — besonders bei Wettbewerbern. `bookmarklet.html` erzeugt dafür ein Lesezeichen: ein Klick auf einer beliebigen Seite, und der Inhalt liegt bereit.
+
+**Warum kein Server-Abruf:** Ein Browser darf fremde Seiten nicht laden (CORS), und ein serverseitiger Abruf sieht nur den ausgelieferten Quelltext. Das Bookmarklet läuft im Kontext der besuchten Seite und liest das **gerenderte DOM** — was per JavaScript nachgeladen wird, ist enthalten, und Seiten hinter Login funktionieren.
+
+**Was die Extraktion leistet:** Sie entfernt Navigation, Header, Footer, Formulare und Elemente, deren Klassen auf Cookie-Banner, Teaser oder Newsletter deuten. Den Inhaltsbereich findet sie über `<main>`, `<article>` oder schema.org; fehlt beides, über eine Textdichte-Heuristik — Navigation hat viele Verweise und wenig Text, Inhalt umgekehrt. Im Test liefern eine sauber ausgezeichnete Seite und dieselbe Seite in reinem `div`-Markup **identischen** Text.
+
+Zwei Details sind auf den Zerleger abgestimmt: Überschriften bekommen ein `##` vorangestellt, damit auch Fragen als Überschrift erkannt werden statt als Fließtext, und aufeinanderfolgende Listenpunkte bleiben ein Absatz, damit eine Merkmalsliste nicht in lauter Ein-Zeilen-Abschnitte zerfällt.
+
+**Bestätigung vor der Analyse:** Der gelesene Text erscheint in einem Fenster mit Zeichen-, Absatz- und Überschriftenzahl. Bei sehr wenig Text warnt es ausdrücklich. Nichts startet automatisch — Extraktionsfehler sind sonst unsichtbar und verfälschen alles Folgende.
+
+Zwei Varianten: **Seite lesen** füllt den eigenen Text, **Als Wettbewerber** legt einen Wettbewerbertext an. Ohne eingetragene Vectorizer-Adresse geht der Text in die Zwischenablage. Nichts wird an Dritte gesendet.
+
+**Grenzen:** Seiten mit strenger Content-Security-Policy blockieren Lesezeichen-Code — betrifft technische Portale und Banken, selten redaktionelle Seiten. Geschlossenes Shadow-DOM und fremde iframes bleiben unlesbar. Auf dem Handy unbequem. Der lesbare Quelltext liegt als `extract.src.js` bei; die Installationsseite minifiziert ihn nicht selbst, sondern trägt eine vorbereitete Fassung.
 
 ---
 
@@ -165,6 +202,9 @@ Das Repository enthält alles Nötige:
 
 ```
 index.html                 die App
+bookmarklet.html           Seitenleser einrichten
+ANLEITUNG-Seitenleser.md   vollständige Anleitung dazu
+extract.src.js             lesbare Quelle des Seitenlesers
 manifest.webmanifest       Name, Farben, Icons
 sw.js                      Service Worker
 icon-192.png               Startbildschirm
@@ -185,7 +225,7 @@ Alle Pfade sind relativ, die App funktioniert deshalb in jedem Unterverzeichnis.
 
 ### Was offline geht und was nicht
 
-Nur die Hülle. Der Service Worker cacht ausschließlich die App-Dateien und rührt **keine** Anfrage an einen Modellanbieter an: `POST` wird durchgelassen, fremde Herkünfte werden durchgelassen, Google und OpenAI sind zusätzlich ausdrücklich ausgenommen. Eine zwischengespeicherte Modellantwort wäre schlimmer als gar keine.
+Nur die Hülle. Der Service Worker cacht ausschließlich die App-Dateien und rührt **keine** Anfrage an einen Modellanbieter an: `POST` wird durchgelassen, fremde Herkünfte werden durchgelassen, Anthropic, Google und OpenAI sind zusätzlich ausdrücklich ausgenommen. Eine zwischengespeicherte Modellantwort wäre schlimmer als gar keine.
 
 Offline nutzbar: die App öffnen, Text vorbereiten, gespeicherte Läufe ansehen. Jede Analyse braucht Netz.
 
@@ -199,39 +239,95 @@ Vergleichbar sind Läufe nur bei gleicher Zerlegung und gleicher Messart — Wor
 
 **Safari auf iOS löscht Browserspeicher nach etwa sieben Tagen ohne Nutzung.** Für Vergleiche über Monate den Knopf „Verlauf sichern" nutzen, der eine JSON-Datei herunterlädt.
 
----
-
-## Betriebsart
-
-Das Tool läuft als einzelne, eigenständige HTML-Datei auf jedem Static-Host (GitHub Pages, Netlify, lokal per Doppelklick) — keinen Server, keinen eingebauten Proxy. Jeder Besucher trägt beim ersten Aufruf seinen eigenen Gemini-Schlüssel ein.
-
-Ein Hinweis: Jeder Abschnitt ist eine eigene Anfrage. Bei sehr langen Texten summiert sich das und verlängert die Laufzeit spürbar. Dann entweder größere Abschnitte wählen oder den Text in zwei Durchläufen prüfen.
+Im Claude-Artifact gibt es keinen dauerhaften Speicher und keinen Service Worker. Die Analyse läuft dort vollständig, der Verlauf entfällt — die App sagt das an der Stelle, an der er stünde.
 
 ---
 
-## Wer zahlt, wenn andere das Tool benutzen?
+## Drei Betriebsarten
 
-**Niemand außer dem jeweiligen Besucher** — das ist bewusst so gebaut.
+**1. In Claude im Browser — ohne Einrichtung.** Datei als Artifact öffnen, Text einfügen, prüfen. Kein Schlüssel, keine API-Kosten. Die Aufrufe laufen über Anthropics eigenen Zugang und zählen auf dein normales Chat-Kontingent. Das Schlüsselfeld bleibt ausgeblendet, weil es hier nichts zu tun hat.
 
-Auf GitHub Pages (oder jedem anderen Static-Host) gibt es keinen Server, der etwas geheim halten könnte. Alles, was ausgeliefert wird, kann jeder Besucher im Quelltext lesen. Deshalb enthält der Code **keinen** Schlüssel: Jeder Besucher trägt seinen eigenen Gemini-API-Key in das Feld links ein, der Browser schickt ihn direkt an Google, und Google rechnet gegen **dessen** Konto ab. Dein Konto ist nicht beteiligt.
+**2. Auf einer eigenen Adresse (GitHub Pages, Netlify, lokal).** Dort gibt es diesen Zugang nicht. Beim ersten Versuch blendet das Tool das Schlüsselfeld selbst ein und sagt, was fehlt. Jeder Besucher nutzt seinen eigenen Schlüssel.
 
-Der Schlüssel wird nirgends gespeichert — weder auf einem Server noch im Browser-Speicher. Er lebt nur im geöffneten Tab und ist nach dem Neuladen weg.
+**3. Mit eigenem Proxy.** Nur, wenn du bewusst willst, dass alles über dein Budget läuft. Siehe unten.
+
+Ein Hinweis zu Variante 1: Jeder Abschnitt ist eine eigene Anfrage. Bei sehr langen Texten summiert sich das und kann an das Nachrichtenlimit stoßen. Dann entweder größere Abschnitte wählen oder den Text in zwei Durchläufen prüfen.
+
+---
+
+## Kostet mich das Geld, wenn andere das Tool benutzen?
+
+**Nein — in der Standardkonfiguration nicht.** Das ist bewusst so gebaut.
+
+Auf GitHub Pages gibt es keinen Server, der etwas geheim halten könnte. Alles, was ausgeliefert wird, kann jeder Besucher im Quelltext lesen. Deshalb enthält der Code **keinen** Schlüssel: Jeder Besucher trägt seinen eigenen API-Key in das Feld links ein, der Browser schickt ihn direkt an Anthropic, und Anthropic rechnet gegen **dessen** Konto ab. Dein Konto ist nicht beteiligt.
+
+Der Schlüssel wird nirgends gespeichert — weder auf einem Server noch im Browser-Speicher. Er lebt nur in dem geöffneten Tab und ist nach dem Neuladen weg.
 
 ### Was du auf keinen Fall tun darfst
 
 ```js
-var API_KEY = "AIzaSy...";   // NIEMALS
+var API_KEY = "sk-ant-api03-...";   // NIEMALS
 ```
 
 Ein Schlüssel im Frontend-Code ist öffentlich, sobald die Seite online ist. Zwei Rechtsklicks genügen. Bots scannen GitHub-Repositories systematisch nach genau diesem Muster, oft innerhalb von Minuten nach dem Push. Das gilt auch für private Repos, deren Pages-Seite öffentlich ist, und für `.env`-Dateien, die versehentlich mitcommittet werden.
 
-Falls das doch mal passiert: Schlüssel sofort in Google AI Studio widerrufen. Aus der Git-Historie zu löschen reicht nicht, weil Forks und Caches bestehen bleiben.
+Falls das doch mal passiert: Schlüssel sofort in der Anthropic Console widerrufen. Aus der Git-Historie zu löschen reicht nicht, weil Forks und Caches bestehen bleiben.
+
+### Wenn du bewusst willst, dass alle über dein Budget laufen
+
+Das geht nur mit einem eigenen kleinen Server, der den Schlüssel hält. Dann gilt aber: **Ja, dann zahlst du für jeden Besucher** — und ohne Schutz auch für jeden, der deine Proxy-URL findet und automatisiert anfragt.
+
+Minimalversion als Cloudflare Worker (kostenloses Kontingent reicht für den Anfang):
+
+```js
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const erlaubt = "https://DEIN-NAME.github.io";
+
+    const cors = {
+      "Access-Control-Allow-Origin": erlaubt,
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS"
+    };
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (origin !== erlaubt) return new Response("Nein", { status: 403 });
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": env.ANTHROPIC_API_KEY,   // als Secret hinterlegt, nicht im Code
+        "anthropic-version": "2023-06-01"
+      },
+      body: await request.text()
+    });
+    return new Response(res.body, { status: res.status, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+};
+```
+
+Dann in `index.html` oben `PROXY_URL` auf die Worker-URL setzen und das Key-Feld ausblenden.
+
+Wichtig: Die Origin-Prüfung ist eine Bequemlichkeitsbremse, keine Sicherung — ein Header lässt sich fälschen. Wer das ernsthaft öffentlich betreibt, braucht zusätzlich ein Rate-Limit pro IP, ein Ausgabenlimit in der Anthropic Console und idealerweise einen Login. Setz in jedem Fall in der Console ein hartes Monatslimit auf den verwendeten Schlüssel.
+
+---
+
+## Auf GitHub Pages veröffentlichen
+
+1. Neues Repository anlegen, `index.html` und diese `README.md` hochladen.
+2. **Settings → Pages → Source: Deploy from a branch**, Branch `main`, Ordner `/ (root)`.
+3. Nach ein bis zwei Minuten liegt die Seite unter `https://DEIN-NAME.github.io/REPO-NAME/`.
+
+Es funktioniert genauso von jedem anderen Static-Host (Netlify, Vercel, Cloudflare Pages) oder lokal per Doppelklick auf die Datei.
+
+Der Aufruf aus dem Browser braucht den Header `anthropic-dangerous-direct-browser-access: true` — den setzt das Tool bereits. Ohne ihn blockiert die API Anfragen direkt aus dem Browser.
 
 ---
 
 ## API-Schlüssel bekommen
 
-Unter aistudio.google.com anmelden, oben rechts *Get API key* wählen und einen Schlüssel erstellen. Für höhere Kontingente ein Google-Cloud-Projekt mit Abrechnung verknüpfen. Was ein Durchlauf tatsächlich kostet, zeigt das Tool nach jedem Lauf direkt an — abhängig von Textlänge, Modellwahl und gewählten Optionen.
+Unter console.anthropic.com anmelden, unter *API Keys* einen Schlüssel erstellen, Guthaben aufladen. Ein Durchlauf mit 15 Abschnitten kostet grob 5 bis 15 Cent — das Tool macht pro Abschnitt eine kleine Anfrage plus drei bis sechs übergreifende.
 
 ---
 
@@ -259,7 +355,7 @@ Achte auf ähnliche Textlängen: Wer dreimal so viel Text hat, hat dreimal so vi
 
 ## Wie es intern arbeitet
 
-Die Bewertung übernimmt Gemini, ein Aufruf pro Abschnitt. Die Ähnlichkeitsmessung läuft vollständig im Browser: TF-IDF-Vektoren mit Kosinus-Ähnlichkeit über einen leichten deutschen Stemmer.
+Die Bewertung übernimmt Claude, ein Aufruf pro Abschnitt. Die Ähnlichkeitsmessung läuft vollständig im Browser: TF-IDF-Vektoren mit Kosinus-Ähnlichkeit über einen leichten deutschen Stemmer.
 
 Das sind **keine echten Embeddings** — die kommen nicht ohne zusätzlichen Endpunkt und Modell-Download aus. Um die Synonymlücke eines rein lexikalischen Verfahrens zu überbrücken, ergänzt das Modell zu jedem Abschnitt die Begriffe, unter denen jemand ihn suchen würde, und expandiert die Testfragen genauso. Beide Seiten treffen sich dadurch im selben Vokabular (Doc2Query).
 
@@ -268,6 +364,3 @@ Zwei getrennte Vektorräume, mit Absicht: Fragen-Matching läuft mit IDF-Gewicht
 Schwellen sind relativ, nicht absolut: Eine Frage gilt als unbeantwortet, wenn ihr bester Treffer unter 45 % des Medians aller Bestwerte liegt. Absolute Kosinuswerte sind zwischen Texten nicht vergleichbar.
 
 **Grenzen:** maximal 30 Abschnitte pro Durchlauf. Wettbewerbertexte müssen eingefügt werden, weil der Browser fremde Seiten nicht laden darf. Bei sehr kurzen Texten oder wenigen Fragen sind die relativen Schwellen instabil.
-
-
-

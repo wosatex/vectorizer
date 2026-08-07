@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vectorizer — Seitenleser einrichten</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<style>
+  :root { --ink:#111; --muted:#6b6b6b; --line:#e4e4e4; --b:26,74,214; --bg:#fafafa;
+          --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+          --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 var(--sans); color:var(--ink); background:#fff; }
+  .wrap { max-width:720px; margin:0 auto; padding:56px 24px 96px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 8px; }
+  .lead { color:var(--muted); margin:0 0 40px; }
+  h2 { font-size:19px; margin:44px 0 12px; letter-spacing:-.01em; }
+  p { margin:0 0 14px; }
+  label { display:block; font-size:13.5px; font-weight:500; margin-bottom:7px; }
+  input[type=url] { width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:8px;
+                    font:14px var(--mono); color:var(--ink); background:var(--bg); }
+  input[type=url]:focus { outline:none; border-color:rgba(var(--b),1); background:#fff; }
+  .bmbox { border:1px solid var(--line); border-radius:12px; padding:22px; margin:18px 0 6px; background:var(--bg); }
+  .bm { display:inline-block; padding:11px 18px; border-radius:9px; background:rgba(var(--b),1);
+        color:#fff; text-decoration:none; font-weight:600; font-size:14.5px; margin:0 10px 10px 0; cursor:grab; }
+  .bm.alt { background:rgba(var(--b),.12); color:rgba(var(--b),1); }
+  .hint { font-size:13px; color:var(--muted); margin:8px 0 0; }
+  ol { padding-left:20px; } li { margin-bottom:9px; }
+  code { font:13px var(--mono); background:rgba(var(--b),.07); padding:1px 5px; border-radius:4px; }
+  .note { border-left:3px solid rgba(var(--b),.35); padding:2px 0 2px 16px; margin:18px 0; }
+  .note b { font-weight:600; }
+  details { border:1px solid var(--line); border-radius:8px; margin-top:14px; }
+  summary { cursor:pointer; padding:11px 14px; font-size:14px; font-weight:500; }
+  textarea { width:100%; height:120px; font:11px/1.4 var(--mono); border:0; border-top:1px solid var(--line);
+             padding:12px 14px; resize:vertical; background:var(--bg); }
+  footer { margin-top:60px; padding-top:20px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+  a { color:rgba(var(--b),1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Seitenleser einrichten</h1>
+  <p class="lead">Ein Lesezeichen, das den Inhalt der gerade geöffneten Seite herausliest — ohne Navigation, Footer und Cookie-Banner. Keine Installation, keine Berechtigungen.</p>
+
+  <h2>1. Deine Vectorizer-Adresse</h2>
+  <p>Nur nötig, wenn der Text direkt übergeben werden soll. Ohne Angabe landet er in der Zwischenablage.</p>
+  <label for="ziel">Adresse deiner Vectorizer-Installation</label>
+  <input id="ziel" type="url" placeholder="https://deinname.github.io/vectorizer/" spellcheck="false">
+
+  <h2>2. Lesezeichen anlegen</h2>
+  <p>Die Lesezeichenleiste einblenden (<code>Strg</code>+<code>Umschalt</code>+<code>B</code>, auf dem Mac <code>Cmd</code>+<code>Umschalt</code>+<code>B</code>), dann den Knopf dorthin ziehen.</p>
+  <div class="bmbox">
+    <a class="bm" id="bm1" href="#">Seite lesen</a>
+    <a class="bm alt" id="bm2" href="#">Als Wettbewerber</a>
+    <p class="hint" id="st">Ziehen, nicht anklicken — auf dieser Seite gibt es nichts zu lesen.</p>
+  </div>
+  <details>
+    <summary>Ziehen geht nicht? Code zum Kopieren</summary>
+    <textarea id="raw" readonly spellcheck="false"></textarea>
+  </details>
+
+  <h2>3. Benutzen</h2>
+  <ol>
+    <li>Auf einer beliebigen Seite das Lesezeichen anklicken.</li>
+    <li>Unten rechts erscheint der gelesene Text mit Zeichen- und Absatzzahl. <b>Kurz prüfen</b> — Extraktionsfehler bleiben sonst unsichtbar und verfälschen die ganze Analyse.</li>
+    <li>„Text kopieren“ und in Vectorizer einfügen — oder „In Vectorizer öffnen“, wenn du oben eine Adresse eingetragen hast.</li>
+  </ol>
+
+  <div class="note">
+    <p><b>Was gelesen wird:</b> das gerenderte DOM, also das, was du siehst. Inhalte, die per JavaScript nachgeladen werden, sind enthalten; Seiten hinter Login funktionieren ebenfalls. Überschriften werden mit <code>##</code> markiert, damit die Zerlegung in Vectorizer nicht raten muss, und aufeinanderfolgende Listenpunkte bleiben ein Absatz.</p>
+    <p style="margin-bottom:0"><b>Was nicht geht:</b> Seiten mit strenger Content-Security-Policy blockieren Lesezeichen-Code — betrifft vor allem technische Portale und Banken, selten redaktionelle Seiten. Geschlossenes Shadow-DOM und fremde iframes bleiben unlesbar. Auf dem Handy ist die Bedienung unbequem.</p>
+  </div>
+
+  <p>Der Text wird <b>nirgendwohin gesendet</b>. Er bleibt im Browser: Zwischenablage oder direkt an dein eigenes Vectorizer-Fenster. Der lesbare Quelltext liegt als <code>extract.src.js</code> im selben Verzeichnis.</p>
+
+  <footer>Teil von Vectorizer · <a href="./">Zur Anwendung</a> · <a href="ANLEITUNG-Seitenleser.md">Ausführliche Anleitung</a></footer>
+</div>
+
+<script>
+var CODE = "(function () { \"use strict\"; var ZIEL = \"__ZIEL__\"; var WEG = \"nav,header,footer,aside,script,style,noscript,iframe,form,dialog,template,svg,button,select,option,textarea,label,[aria-hidden='true'],[hidden],[role='navigation'],[role='banner'],[role='contentinfo'],[role='search'],[role='dialog'],[role='alertdialog'],[role='menu'],[role='menubar'],[role='tablist']\"; var MUELL = /(^|[\\s_-])(cookie|consent|gdpr|privacy-?banner|breadcrumb|share|social|newsletter|subscribe|related|recommend|empfehlung|sidebar|widget|popup|modal|overlay|advert|werbung|anzeige|skip-?link|offcanvas|megamenu|hamburger|to-?top|pagination|paginierung|tag-?cloud|author-?box|comment)([\\s_-]|$)/i; function istMuell(el) { var s = (el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className) || \"\"; return MUELL.test(\" \" + String(s).replace(/[^\\w\\s-]/g, \" \") + \" \") || MUELL.test(\" \" + (el.id || \"\") + \" \"); } function txt(el) { return (el.textContent || \"\").replace(/\\s+/g, \" \").trim(); } function linkDichte(el) { var ges = txt(el).length; if (!ges) return 1; var l = 0, a = el.querySelectorAll(\"a\"); for (var i = 0; i < a.length; i++) l += txt(a[i]).length; return l / ges; } function waehleContainer(doc) { var direkt = doc.querySelector(\"main, [role='main'], article, [itemprop='articleBody'], .entry-content, .post-content, .article-body\"); if (direkt && txt(direkt).length > 300) return direkt; var beste = null, bestWert = 0; var kand = doc.querySelectorAll(\"div,section,td\"); for (var i = 0; i < kand.length; i++) { var el = kand[i]; if (istMuell(el)) continue; var t = txt(el).length; if (t < 400) continue; var tiefe = 0, p = el; while (p && p !== doc.body) { tiefe++; p = p.parentElement; } var wert = t * (1 - linkDichte(el)) * (1 + Math.min(tiefe, 8) * 0.06); if (wert > bestWert) { bestWert = wert; beste = el; } } return beste || doc.body; } var BLOCK = \"h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,pre\"; function sammle(container) { var roh = container.querySelectorAll(BLOCK); var teile = []; for (var i = 0; i < roh.length; i++) { var el = roh[i]; if (el.querySelector(BLOCK)) continue; var vorfahr = el, raus = false; while (vorfahr && vorfahr !== container) { if (istMuell(vorfahr)) { raus = true; break; } vorfahr = vorfahr.parentElement; } if (raus) continue; var t = txt(el); if (t.length < 2) continue; var tag = el.tagName.toLowerCase(); var ueberschrift = /^h[1-6]$/.test(tag); if (!ueberschrift && t.length < 120 && linkDichte(el) > 0.6) continue; teile.push({ tag: tag, ueberschrift: ueberschrift, liste: tag === \"li\", text: t }); } return teile; } function baue(teile) { var aus = [], puffer = [], gesehen = {}; function spuele() { if (!puffer.length) return; aus.push(puffer.map(function (x) { return \"- \" + x; }).join(\"\\n\")); puffer = []; } for (var i = 0; i < teile.length; i++) { var t = teile[i]; var schluessel = t.text.slice(0, 90).toLowerCase(); if (gesehen[schluessel]) continue; gesehen[schluessel] = 1; if (t.liste) { puffer.push(t.text); continue; } spuele(); aus.push(t.ueberschrift ? \"## \" + t.text : t.text); } spuele(); return aus.join(\"\\n\\n\").replace(/\\n{3,}/g, \"\\n\\n\").trim(); } function kopf(doc) { var g = function (sel, attr) { var e = doc.querySelector(sel); return e ? (attr ? e.getAttribute(attr) || \"\" : txt(e)) : \"\"; }; return { url: location.href, titel: (doc.title || \"\").trim(), beschreibung: g(\"meta[name='description']\", \"content\"), canonical: g(\"link[rel='canonical']\", \"href\"), h1: g(\"h1\"), sprache: doc.documentElement.getAttribute(\"lang\") || \"\" }; } var doc = document; var klon = doc.body.cloneNode(true); var weg = klon.querySelectorAll(WEG); for (var i = 0; i < weg.length; i++) if (weg[i].parentNode) weg[i].parentNode.removeChild(weg[i]); var container = waehleContainer({ querySelector: function (s) { return klon.querySelector(s); }, querySelectorAll: function (s) { return klon.querySelectorAll(s); }, body: klon }); var teile = sammle(container); var text = baue(teile); var meta = kopf(doc); if (meta.h1 && text.indexOf(meta.h1) !== 0 && text.indexOf(\"## \" + meta.h1) !== 0) { text = \"## \" + meta.h1 + \"\\n\\n\" + text; } var zahl = { zeichen: text.length, absaetze: text ? text.split(/\\n{2,}/).length : 0, ueberschriften: (text.match(/^## /gm) || []).length }; var alt = doc.getElementById(\"vectorizer-bm\"); if (alt) alt.parentNode.removeChild(alt); var box = doc.createElement(\"div\"); box.id = \"vectorizer-bm\"; box.setAttribute(\"style\", \"all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;width:380px;max-width:calc(100vw - 32px);background:#fff;color:#111;border:1px solid #d8d8d8;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);font:14px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden\"); var knopf = \"all:initial;font:500 13px/1 system-ui,sans-serif;padding:9px 13px;border-radius:7px;cursor:pointer;margin-right:8px;display:inline-block\"; var warn = zahl.zeichen < 400 ? \"<div style='all:initial;display:block;font:13px/1.4 system-ui,sans-serif;color:#8a5a00;background:#fff7e6;padding:9px 12px;border-radius:7px;margin-bottom:11px'>Sehr wenig Text gefunden. Vermutlich l\u00e4dt die Seite Inhalte nach oder schirmt sie ab \u2014 pr\u00fcfe das Ergebnis, bevor du es verwendest.</div>\" : \"\"; box.innerHTML = \"<div style=\\\"all:initial;display:block;font:600 13px/1 system-ui,sans-serif;padding:12px 14px;background:#1A4AD6;color:#fff\\\">Vectorizer \u2014 Seiteninhalt gelesen</div>\" + \"<div style=\\\"all:initial;display:block;padding:14px\\\">\" + warn + \"<div style=\\\"all:initial;display:block;font:13px/1.5 system-ui,sans-serif;color:#555;margin-bottom:11px\\\">\" + zahl.zeichen.toLocaleString(\"de-DE\") + \" Zeichen \u00b7 \" + zahl.absaetze + \" Abs\u00e4tze \u00b7 \" + zahl.ueberschriften + \" \u00dcberschriften</div>\" + \"<textarea id=\\\"vbm-t\\\" style=\\\"all:initial;display:block;width:100%;height:130px;box-sizing:border-box;font:12px/1.45 ui-monospace,Menlo,monospace;border:1px solid #ddd;border-radius:7px;padding:9px;background:#fafafa;color:#222;white-space:pre-wrap;overflow:auto\\\"></textarea>\" + \"<div style=\\\"all:initial;display:block;margin-top:12px\\\">\" + \"<button id=\\\"vbm-c\\\" style=\\\"\" + knopf + \";background:#1A4AD6;color:#fff\\\">Text kopieren</button>\" + (ZIEL.indexOf(\"__\") === 0 ? \"\" : \"<button id=\\\"vbm-o\\\" style=\\\"\" + knopf + \";background:#eef1fb;color:#1A4AD6\\\">In Vectorizer \u00f6ffnen</button>\") + \"<button id=\\\"vbm-x\\\" style=\\\"\" + knopf + \";background:none;color:#777\\\">Schlie\u00dfen</button>\" + \"</div></div>\"; doc.body.appendChild(box); var feld = doc.getElementById(\"vbm-t\"); feld.value = text; doc.getElementById(\"vbm-x\").onclick = function () { box.parentNode.removeChild(box); }; doc.getElementById(\"vbm-c\").onclick = function () { var jetzt = feld.value; var fertig = function () { doc.getElementById(\"vbm-c\").textContent = \"Kopiert\"; setTimeout(function () { box.parentNode && box.parentNode.removeChild(box); }, 700); }; feld.select(); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(jetzt).then(fertig, function () { try { doc.execCommand(\"copy\"); fertig(); } catch (e) { } }); } else { try { doc.execCommand(\"copy\"); fertig(); } catch (e) { } } }; var oeffnen = doc.getElementById(\"vbm-o\"); if (oeffnen) oeffnen.onclick = function () { var w = window.open(ZIEL + (ZIEL.indexOf(\"#\") === -1 ? \"#vimport\" : \"\"), \"vectorizer\"); if (!w) { alert(\"Der Browser hat das Fenster blockiert. Bitte Pop-ups f\u00fcr diese Seite erlauben.\"); return; } var nutzlast = { typ: \"vectorizer:seite\", text: feld.value, meta: meta }; var versuche = 0; var takt = setInterval(function () { versuche++; try { w.postMessage(nutzlast, \"*\"); } catch (e) { } if (versuche > 40) clearInterval(takt); }, 350); window.addEventListener(\"message\", function h(ev) { if (ev.data && ev.data.typ === \"vectorizer:empfangen\") { clearInterval(takt); window.removeEventListener(\"message\", h); if (box.parentNode) box.parentNode.removeChild(box); } }); }; })();";
+var zielFeld = document.getElementById("ziel");
+var st = document.getElementById("st");
+
+function bauen() {
+  var z = zielFeld.value.trim();
+  var gueltig = /^https?:\/\//.test(z);
+  var mk = function (hash) {
+    var ziel = gueltig ? z.replace(/#.*$/, "") + hash : "__ZIEL__";
+    return "javascript:" + encodeURIComponent(CODE.replace("__ZIEL__", ziel));
+  };
+  document.getElementById("bm1").href = mk("#vimport");
+  document.getElementById("bm2").href = mk("#vimport-rival");
+  document.getElementById("raw").value = mk("#vimport");
+  st.textContent = gueltig
+    ? "Bereit. Ziehen, nicht anklicken — auf dieser Seite gibt es nichts zu lesen."
+    : "Ohne Adresse: Der Text geht in die Zwischenablage. Ziehen, nicht anklicken.";
+}
+zielFeld.addEventListener("input", bauen);
+try { var g = localStorage.getItem("vectorizer.ziel"); if (g) zielFeld.value = g; } catch (e) {}
+zielFeld.addEventListener("change", function () { try { localStorage.setItem("vectorizer.ziel", zielFeld.value.trim()); } catch (e) {} });
+bauen();
+["bm1","bm2"].forEach(function (id) {
+  document.getElementById(id).addEventListener("click", function (e) {
+    e.preventDefault();
+    st.textContent = "Nicht anklicken — in die Lesezeichenleiste ziehen. Dort wirkt es auf der jeweils geöffneten Seite.";
+  });
+});
+</script>
+</body>
+</html>

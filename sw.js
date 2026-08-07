@@ -4,11 +4,13 @@
    geht ungefiltert durch und wird nie aus dem Cache beantwortet. Eine
    gecachte Modellantwort waere schlimmer als gar keine. */
 
-const VERSION = "vectorizer-2026-08-07-gemini";
+const VERSION = "vectorizer-2026-08-06-a";
 const HUELLE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./bookmarklet.html",
+  "./ANLEITUNG-Seitenleser.md",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
@@ -16,7 +18,7 @@ const HUELLE = [
 ];
 
 // Anbieter-Endpunkte: niemals anfassen.
-const FREMD = /(googleapis\.com|openai\.com)/i;
+const FREMD = /(anthropic\.com|googleapis\.com|openai\.com)/i;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -69,4 +71,3 @@ self.addEventListener("fetch", (e) => {
     }).catch(() => treffer))
   );
 });
-
